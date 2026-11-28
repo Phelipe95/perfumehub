@@ -68,12 +68,23 @@ export function useCatalog() {
     setProducts((current) => [...current, product]);
   }
 
+  async function refreshProducts() {
+    const productsData = await getProducts();
+
+    const adaptedProducts = productsData.map((product) =>
+        adaptProduct(product, categories)
+    );
+
+    setProducts(adaptedProducts);
+  }
+
   return {
     products,
     categories,
     loading,
     error,
     addCategory,
-    addProduct
+    addProduct,
+    refreshProducts,
   };
 }

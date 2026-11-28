@@ -14,6 +14,7 @@ import org.springframework.dao.OptimisticLockingFailureException;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.NoSuchElementException;
 
 import static org.hamcrest.Matchers.hasItem;
@@ -289,5 +290,172 @@ class EntradaEstoqueControllerTest {
                 10,
                 new BigDecimal("100.00")
         );
+    }
+
+    @Test
+    void deveRetornar400AoRegistrarLoteSemItens() throws Exception {
+        String json = """
+            {
+                "dataCompra": "2026-11-25",
+                "itens": []
+            }
+            """;
+
+        mockMvc.perform(post("/entradas-estoque/lote")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.erros").value(hasItem(
+                        "A compra deve conter pelo menos um item."
+                )));
+
+        verifyNoInteractions(entradaEstoqueService);
+    }
+
+    @Test
+    void deveRetornar400AoRegistrarLoteComItemInvalido() throws Exception {
+        String json = """
+            {
+                "dataCompra": "2026-11-25",
+                "itens": [
+                    {
+                        "produtoId": 0,
+                        "quantidade": 0,
+                        "custoUnitario": -0.01
+                    }
+                ]
+            }
+            """;
+
+        mockMvc.perform(post("/entradas-estoque/lote")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.erros.length()").value(3))
+                .andExpect(jsonPath("$.erros").value(hasItem(
+                        "O ID do produto deve ser maior que zero."
+                )))
+                .andExpect(jsonPath("$.erros").value(hasItem(
+                        "A quantidade deve ser maior que zero."
+                )))
+                .andExpect(jsonPath("$.erros").value(hasItem(
+                        "O custo unitário não pode ser negativo."
+                )));
+
+        verifyNoInteractions(entradaEstoqueService);
+    }
+
+    @Test
+    void deveRetornar400AoRegistrarLoteComItemNulo() throws Exception {
+        String json = """
+            {
+                "dataCompra": "2026-11-25",
+                "itens": [null]
+            }
+            """;
+
+        mockMvc.perform(post("/entradas-estoque/lote")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.erros.length()").value(1))
+                .andExpect(jsonPath("$.erros").value(hasItem(
+                        "O item da compra não pode ser nulo."
+                )));
+
+        verifyNoInteractions(entradaEstoqueService);
+    }
+
+    @Test
+    void deveRegistrarLoteERetornar201() throws Exception {
+        String json = """
+        {
+            "dataCompra": "2026-11-25",
+            "itens": [
+                {
+                    "produtoId": 1,
+                    "quantidade": 10,
+                    "custoUnitario": 100.00
+                },
+                {
+                    "produtoId": 2,
+                    "quantidade": 5,
+                    "custoUnitario": 80.00
+                }
+            ]
+        }
+        """;
+
+        Categoria categoria = new Categoria(
+                "Masculino",
+                "Perfumes masculinos"
+        );
+
+        Produto produto1 = new Produto(
+                "Malbec",
+                new BigDecimal("100.00"),
+                0,
+                categoria
+        );
+
+        Produto produto2 = new Produto(
+                "Egeo",
+                new BigDecimal("80.00"),
+                0,
+                categoria
+        );
+
+        ReflectionTestUtils.setField(produto1, "id", 1L);
+        ReflectionTestUtils.setField(produto2, "id", 2L);
+
+        LocalDate dataCompra = LocalDate.of(2026, 11, 25);
+        BigDecimal custoUnitario1 = new BigDecimal("100.00");
+        BigDecimal custoUnitario2 = new BigDecimal("80.00");
+
+        EntradaEstoque entrada1 = new EntradaEstoque(
+                produto1,
+                dataCompra,
+                10,
+                custoUnitario1
+        );
+
+        EntradaEstoque entrada2 = new EntradaEstoque(
+                produto2,
+                dataCompra,
+                5,
+                custoUnitario2
+        );
+
+        ReflectionTestUtils.setField(entrada1, "id", 10L);
+        ReflectionTestUtils.setField(entrada2, "id", 11L);
+
+        when(entradaEstoqueService.registrarLote(any(EntradaEstoqueLoteDTO.class)))
+                .thenReturn(List.of(entrada1, entrada2));
+
+        mockMvc.perform(post("/entradas-estoque/lote")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].id").value(10))
+                .andExpect(jsonPath("$[0].produtoId").value(1))
+                .andExpect(jsonPath("$[0].dataCompra").value("2026-11-25"))
+                .andExpect(jsonPath("$[0].quantidade").value(10))
+                .andExpect(jsonPath("$[0].custoUnitario").value(100.00))
+                .andExpect(jsonPath("$[1].id").value(11))
+                .andExpect(jsonPath("$[1].produtoId").value(2))
+                .andExpect(jsonPath("$[1].dataCompra").value("2026-11-25"))
+                .andExpect(jsonPath("$[1].quantidade").value(5))
+                .andExpect(jsonPath("$[1].custoUnitario").value(80.00));
+
+        EntradaEstoqueLoteDTO dtoEsperado = new EntradaEstoqueLoteDTO(
+                dataCompra,
+                List.of(
+                        new EntradaEstoqueItemDTO(1L, 10, custoUnitario1),
+                        new EntradaEstoqueItemDTO(2L, 5, custoUnitario2)
+                )
+        );
+
+        verify(entradaEstoqueService).registrarLote(dtoEsperado);
     }
 }

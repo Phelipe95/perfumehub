@@ -8,6 +8,8 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.NoSuchElementException;
+import java.util.ArrayList;
+import java.util.List;
 
 @Service
 public class EntradaEstoqueService {
@@ -44,5 +46,23 @@ public class EntradaEstoqueService {
         produto.registrarEntrada(quantidade, custoUnitario);
 
         return entradaEstoqueRepository.save(entrada);
+    }
+
+    @Transactional
+    public List<EntradaEstoque> registrarLote(EntradaEstoqueLoteDTO dto) {
+        List<EntradaEstoque> entradas = new ArrayList<>();
+
+        for (EntradaEstoqueItemDTO item : dto.itens()) {
+            EntradaEstoque entrada = registrar(
+                    item.produtoId(),
+                    dto.dataCompra(),
+                    item.quantidade(),
+                    item.custoUnitario()
+            );
+
+            entradas.add(entrada);
+        }
+
+        return entradas;
     }
 }

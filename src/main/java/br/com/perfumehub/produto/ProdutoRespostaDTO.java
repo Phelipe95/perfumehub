@@ -1,7 +1,5 @@
 package br.com.perfumehub.produto;
 
-import br.com.perfumehub.categoria.Categoria;
-
 import java.math.BigDecimal;
 
 public record ProdutoRespostaDTO(

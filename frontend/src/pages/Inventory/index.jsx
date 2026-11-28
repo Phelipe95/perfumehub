@@ -16,12 +16,15 @@ export function Inventory() {
     loading,
     error,
     addCategory,
-    addProduct
+    addProduct,
+    refreshProducts,
   } = useCatalog();
   const [search, setSearch] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('');
   const productDialog = useRef(null);
   const purchaseDialog = useRef(null);
+  const [refreshingProducts, setRefreshingProducts] = useState(false);
+  const [catalogWarning, setCatalogWarning] = useState('');
 
   const filteredProducts = products.filter(product => {
     const matchesSearch = product.name.toLocaleLowerCase('pt-BR')
@@ -35,6 +38,21 @@ export function Inventory() {
     document.title = 'PerfumeHub | Meu estoque';
   }, []);
 
+  async function handlePurchaseCreated() {
+    setCatalogWarning('');
+    setRefreshingProducts(true);
+
+    try {
+      await refreshProducts();
+    } catch {
+      setCatalogWarning(
+          'Compra registrada. Não foi possível atualizar o estoque exibido. Atualize a página.'
+      );
+    } finally {
+      setRefreshingProducts(false);
+    }
+  }
+
   return (
     <MainTemplate>
       <section aria-labelledby='inventory-title'>
@@ -44,17 +62,28 @@ export function Inventory() {
             onCategoryCreated={addCategory}
             onProductCreated={addProduct}
         />
-        <PurchaseDialog dialogRef={purchaseDialog} products={products} />
+        <PurchaseDialog
+            dialogRef={purchaseDialog}
+            products={products}
+            onPurchaseCreated={handlePurchaseCreated}
+        />
         <div className={styles.catalogHeader}>
           <div>
             <h1 id='inventory-title'>Meu estoque</h1>
             <p>Acompanhe os produtos da sua perfumaria.</p>
           </div>
           <div className={styles.catalogActions}>
-            <DefaultButton variant='primary' onClick={() => productDialog.current.showModal()}>
+            <DefaultButton
+                variant='primary'
+                onClick={() => productDialog.current.showModal()}
+                disabled={loading || refreshingProducts}
+            >
               Novo produto
             </DefaultButton>
-            <DefaultButton onClick={() => purchaseDialog.current.showModal()}>
+            <DefaultButton
+                onClick={() => purchaseDialog.current.showModal()}
+                disabled={loading || refreshingProducts}
+            >
               Registrar compra
             </DefaultButton>
             <DefaultButton>Registrar venda</DefaultButton>
@@ -69,7 +98,11 @@ export function Inventory() {
           setSelectedCategory={setSelectedCategory}
         />
 
-        {loading ? (
+        {catalogWarning && (
+            <p role='alert'>{catalogWarning}</p>
+        )}
+
+        {loading || refreshingProducts ? (
           <div role='status' aria-label='Carregando catálogo'>
             <div className={styles.productGrid}>
               {Array.from({ length: 4 }, (_, index) => (

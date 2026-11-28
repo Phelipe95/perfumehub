@@ -8,6 +8,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.List;
+
 @RestController
 @RequestMapping("/entradas-estoque")
 public class EntradaEstoqueController {
@@ -37,5 +39,18 @@ public class EntradaEstoqueController {
         return ResponseEntity
                 .status(HttpStatus.CREATED)
                 .body(entradaDTO);
+    }
+
+    @PostMapping("/lote")
+    public ResponseEntity<List<EntradaEstoqueRespostaDTO>> registrarLote(
+            @Valid @RequestBody EntradaEstoqueLoteDTO dto
+    ) {
+        List<EntradaEstoque> entradas = entradaEstoqueService.registrarLote(dto);
+
+        List<EntradaEstoqueRespostaDTO> resposta = entradas.stream()
+                .map(EntradaEstoqueRespostaDTO::fromEntity)
+                .toList();
+
+        return ResponseEntity.status(HttpStatus.CREATED).body(resposta);
     }
 }
