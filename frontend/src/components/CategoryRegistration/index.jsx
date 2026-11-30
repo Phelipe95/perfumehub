@@ -9,11 +9,12 @@ export function CategoryRegistration({
                                          savingCategory,
                                          setSavingCategory,
                                          savingProduct,
+                                         initialCategoryId = '',
                                      }) {
   const [showNewCategory, setShowNewCategory] = useState(false);
   const [categoryName, setCategoryName] = useState('');
   const [categoryError, setCategoryError] = useState('');
-  const [selectedCategoryId, setSelectedCategoryId] = useState('');
+  const [selectedCategoryId, setSelectedCategoryId] = useState(String(initialCategoryId),);
 
   const isBusy = savingProduct || savingCategory;
 

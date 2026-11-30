@@ -2,7 +2,13 @@ import { DefaultButton } from '../DefaultButton';
 import { formatCurrency } from '../../utils/formatCurrency';
 import styles from './styles.module.css';
 
-export function ProductCard({ category, name, price, quantity }) {
+export function ProductCard({
+                              category,
+                              name,
+                              price,
+                              quantity,
+                              onEdit,
+                            }) {
   return (
     <article className={styles.productCard}>
       <div className={styles.productVisual}>
@@ -20,7 +26,7 @@ export function ProductCard({ category, name, price, quantity }) {
         </div>
 
         <div className={styles.productActions}>
-          <DefaultButton type='button' variant='secondary'>
+          <DefaultButton type='button' variant='secondary' onClick={onEdit}>
             Editar
           </DefaultButton>
 

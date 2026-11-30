@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { createProduct } from '../../services/productService';
+import { createProduct, updateProduct, } from '../../services/productService';
 import { CategoryRegistration } from '../CategoryRegistration';
 import { DefaultButton } from '../DefaultButton';
 import { QuantityInput } from '../QuantityInput';
@@ -12,11 +12,15 @@ export function ProductForm({
                               savingProduct,
                               setSavingProduct,
                               savingCategory,
-                              setSavingCategory
+                              setSavingCategory,
+                              product = null,
+                              onProductUpdated,
                             }) {
   const [registerInitialPurchase, setRegisterInitialPurchase] = useState(false);
   const [initialQuantity, setInitialQuantity] = useState(1);
   const [productError, setProductError] = useState('');
+
+  const isEditing = product !== null;
 
   async function handleSubmit(event) {
     event.preventDefault();
@@ -30,23 +34,31 @@ export function ProductForm({
     const productData = {
       nome: formData.get('nome').trim(),
       preco: Number(formData.get('preco')),
-      quantidadeEstoque: 0,
       categoriaId: Number(formData.get('categoriaId')),
-      compraInicial: registerInitialPurchase
-        ? {
+    };
+
+    if (!isEditing) {
+      productData.quantidadeEstoque = 0;
+      productData.compraInicial = registerInitialPurchase
+          ? {
             dataCompra: formData.get('dataCompra'),
             quantidade: Number(formData.get('quantidade')),
             custoUnitario: Number(formData.get('custoUnitario')),
           }
-        : null,
-    };
+          : null;
+    }
 
     setSavingProduct(true);
     setProductError('');
 
     try {
-      const createdProduct = await createProduct(productData);
-      onProductCreated(createdProduct);
+      if (isEditing) {
+        const updatedProduct = await updateProduct(product.id, productData);
+        onProductUpdated(updatedProduct);
+      } else {
+        const createdProduct = await createProduct(productData);
+        onProductCreated(createdProduct);
+      }
     } catch (failure) {
       setProductError(
           failure instanceof TypeError
@@ -70,6 +82,7 @@ export function ProductForm({
           type='text'
           maxLength={150}
           required
+          defaultValue={product?.name ?? ''}
         />
       </label>
 
@@ -81,6 +94,8 @@ export function ProductForm({
           min='0'
           step='0.01'
           required
+          defaultValue={product?.price ?? ''}
+          max='99999999.99'
         />
       </label>
 
@@ -90,20 +105,23 @@ export function ProductForm({
           savingCategory={savingCategory}
           setSavingCategory={setSavingCategory}
           savingProduct={savingProduct}
+          initialCategoryId={product?.categoryId ?? ''}
       />
 
-      <label className={styles.purchaseOption}>
-        <input
-          type='checkbox'
-          checked={registerInitialPurchase}
-          onChange={(event) =>
-            setRegisterInitialPurchase(event.target.checked)
-          }
-        />
-        <span>Registrar compra inicial</span>
-      </label>
+      {!isEditing && (
+        <label className={styles.purchaseOption}>
+          <input
+            type='checkbox'
+            checked={registerInitialPurchase}
+            onChange={(event) =>
+              setRegisterInitialPurchase(event.target.checked)
+            }
+          />
+          <span>Registrar compra inicial</span>
+        </label>
+      )}
 
-      {registerInitialPurchase && (
+      {!isEditing && registerInitialPurchase && (
         <fieldset className={styles.initialPurchase}>
           <legend>Compra inicial</legend>
 
@@ -146,7 +164,11 @@ export function ProductForm({
           variant='primary'
           disabled={savingProduct || savingCategory}
       >
-        {savingProduct ? 'Salvando...' : 'Cadastrar produto'}
+        {savingProduct
+            ? 'Salvando...'
+            : isEditing
+                ? 'Salvar alterações'
+                : 'Cadastrar produto'}
       </DefaultButton>
     </form>
   );

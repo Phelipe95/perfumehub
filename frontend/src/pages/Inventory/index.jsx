@@ -18,6 +18,7 @@ export function Inventory() {
     addCategory,
     addProduct,
     refreshProducts,
+    replaceProduct,
   } = useCatalog();
   const [search, setSearch] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('');
@@ -25,6 +26,7 @@ export function Inventory() {
   const purchaseDialog = useRef(null);
   const [refreshingProducts, setRefreshingProducts] = useState(false);
   const [catalogWarning, setCatalogWarning] = useState('');
+  const [editingProduct, setEditingProduct] = useState(null);
 
   const filteredProducts = products.filter(product => {
     const matchesSearch = product.name.toLocaleLowerCase('pt-BR')
@@ -37,6 +39,12 @@ export function Inventory() {
   useEffect(() => {
     document.title = 'PerfumeHub | Meu estoque';
   }, []);
+
+  useEffect(() => {
+    if (editingProduct !== null) {
+      productDialog.current.showModal();
+    }
+  }, [editingProduct]);
 
   async function handlePurchaseCreated() {
     setCatalogWarning('');
@@ -61,6 +69,9 @@ export function Inventory() {
             categories={categories}
             onCategoryCreated={addCategory}
             onProductCreated={addProduct}
+            product={editingProduct}
+            onProductUpdated={replaceProduct}
+            onClose={() => setEditingProduct(null)}
         />
         <PurchaseDialog
             dialogRef={purchaseDialog}
@@ -75,7 +86,10 @@ export function Inventory() {
           <div className={styles.catalogActions}>
             <DefaultButton
                 variant='primary'
-                onClick={() => productDialog.current.showModal()}
+                onClick={() => {
+                  setEditingProduct(null);
+                  productDialog.current.showModal();
+                }}
                 disabled={loading || refreshingProducts}
             >
               Novo produto
@@ -125,6 +139,7 @@ export function Inventory() {
                 name={product.name}
                 price={product.price}
                 quantity={product.quantity}
+                onEdit={() => setEditingProduct(product)}
               />
             ))}
           </div>

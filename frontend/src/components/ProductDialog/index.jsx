@@ -2,7 +2,15 @@ import { useState } from "react";
 import { Modal } from '../Modal';
 import { ProductForm } from '../ProductForm';
 
-export function ProductDialog({ dialogRef, categories, onCategoryCreated, onProductCreated }) {
+export function ProductDialog({
+                                dialogRef,
+                                categories,
+                                onCategoryCreated,
+                                onProductCreated,
+                                product = null,
+                                onProductUpdated,
+                                onClose,
+}) {
 
   const [formKey, setFormKey] = useState(0);
   const [savingProduct, setSavingProduct] = useState(false);
@@ -13,16 +21,24 @@ export function ProductDialog({ dialogRef, categories, onCategoryCreated, onProd
     dialogRef.current.close();
   }
 
+  function handleProductUpdated(updatedProduct) {
+    onProductUpdated(updatedProduct);
+    dialogRef.current.close();
+  }
+
   return (
       <Modal
           dialogRef={dialogRef}
-          title='Novo produto'
-          titleId='new-product-title'
-          onClose={() => setFormKey((current) => current + 1)}
+          title={product ? 'Editar produto' : 'Novo produto'}
+          titleId='product-dialog-title'
+          onClose={() => {
+              setFormKey((current) => current + 1);
+              onClose();
+          }}
           isSaving={savingProduct || savingCategory}
       >
         <ProductForm
-            key={formKey}
+            key={`${product?.id ?? 'new'}-${formKey}`}
             categories={categories}
             onCategoryCreated={onCategoryCreated}
             onProductCreated={handleProductCreated}
@@ -30,6 +46,8 @@ export function ProductDialog({ dialogRef, categories, onCategoryCreated, onProd
             setSavingProduct={setSavingProduct}
             savingCategory={savingCategory}
             setSavingCategory={setSavingCategory}
+            product={product}
+            onProductUpdated={handleProductUpdated}
         />
       </Modal>
   );

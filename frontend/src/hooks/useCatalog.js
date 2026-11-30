@@ -12,6 +12,7 @@ function adaptProduct(product, categories) {
     name: product.nome,
     price: product.preco,
     quantity: product.quantidadeEstoque,
+    categoryId: product.categoriaId,
     category: category?.nome ?? 'Categoria não encontrada.',
   };
 }
@@ -78,6 +79,16 @@ export function useCatalog() {
     setProducts(adaptedProducts);
   }
 
+  function replaceProduct(updatedProduct) {
+    const product = adaptProduct(updatedProduct, categories);
+
+    setProducts((current) =>
+        current.map((item) =>
+            item.id === product.id ? product : item
+        )
+    );
+  }
+
   return {
     products,
     categories,
@@ -86,5 +97,6 @@ export function useCatalog() {
     addCategory,
     addProduct,
     refreshProducts,
+    replaceProduct,
   };
 }
