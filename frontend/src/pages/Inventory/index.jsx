@@ -6,6 +6,7 @@ import { ProductCard } from '../../components/ProductCard';
 import { ProductCardSkeleton } from "../../components/ProductCardSkeleton/index.jsx";
 import { ProductDialog } from '../../components/ProductDialog';
 import { PurchaseDialog } from '../../components/PurchaseDialog';
+import { DeleteProductDialog } from '../../components/DeleteProductDialog';
 import { useCatalog } from '../../hooks/useCatalog';
 import styles from './styles.module.css';
 
@@ -19,6 +20,7 @@ export function Inventory() {
     addProduct,
     refreshProducts,
     replaceProduct,
+    removeProduct,
   } = useCatalog();
   const [search, setSearch] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('');
@@ -27,6 +29,8 @@ export function Inventory() {
   const [refreshingProducts, setRefreshingProducts] = useState(false);
   const [catalogWarning, setCatalogWarning] = useState('');
   const [editingProduct, setEditingProduct] = useState(null);
+  const deleteProductDialog = useRef(null);
+  const [deletingProduct, setDeletingProduct] = useState(null);
 
   const filteredProducts = products.filter(product => {
     const matchesSearch = product.name.toLocaleLowerCase('pt-BR')
@@ -45,6 +49,12 @@ export function Inventory() {
       productDialog.current.showModal();
     }
   }, [editingProduct]);
+
+  useEffect(() => {
+    if (deletingProduct !== null) {
+      deleteProductDialog.current.showModal();
+    }
+  }, [deletingProduct]);
 
   async function handlePurchaseCreated() {
     setCatalogWarning('');
@@ -140,10 +150,18 @@ export function Inventory() {
                 price={product.price}
                 quantity={product.quantity}
                 onEdit={() => setEditingProduct(product)}
+                onDelete={() => setDeletingProduct(product)}
               />
             ))}
           </div>
         )}
+
+        <DeleteProductDialog
+            dialogRef={deleteProductDialog}
+            product={deletingProduct}
+            onProductDeleted={removeProduct}
+            onClose={() => setDeletingProduct(null)}
+        />
       </section>
     </MainTemplate>
   );

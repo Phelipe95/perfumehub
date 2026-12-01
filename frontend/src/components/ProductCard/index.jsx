@@ -3,11 +3,12 @@ import { formatCurrency } from '../../utils/formatCurrency';
 import styles from './styles.module.css';
 
 export function ProductCard({
-                              category,
-                              name,
-                              price,
-                              quantity,
-                              onEdit,
+                                category,
+                                name,
+                                price,
+                                quantity,
+                                onEdit,
+                                onDelete,
                             }) {
   return (
     <article className={styles.productCard}>
@@ -30,7 +31,7 @@ export function ProductCard({
             Editar
           </DefaultButton>
 
-          <DefaultButton type='button' variant='danger'>
+          <DefaultButton type='button' variant='danger' onClick={onDelete}>
             Excluir
           </DefaultButton>
         </div>

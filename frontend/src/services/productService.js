@@ -1,4 +1,4 @@
-import { getJson, postJson, putJson  } from './api';
+import { getJson, postJson, putJson, deleteResource } from './api';
 
 export function createProduct(productData) {
     return postJson(
@@ -21,5 +21,12 @@ export function updateProduct(productId, productData) {
         `/api/produtos/${productId}`,
         productData,
         'Não foi possível atualizar o produto.',
+    );
+}
+
+export function deleteProduct(productId) {
+    return deleteResource(
+        `/api/produtos/${productId}`,
+        'Não foi possível excluir o produto.',
     );
 }

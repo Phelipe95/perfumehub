@@ -47,3 +47,17 @@ export async function putJson(path, data, fallbackMessage) {
 
     return response.json();
 }
+
+export async function deleteResource(path, fallbackMessage) {
+    const response = await fetch(path, {
+        method: 'DELETE',
+    });
+
+    if (!response.ok) {
+        const failure = await response.json().catch(() => null);
+
+        throw new Error(
+            failure?.erros?.join(' ') || fallbackMessage,
+        );
+    }
+}

@@ -89,6 +89,12 @@ export function useCatalog() {
     );
   }
 
+  function removeProduct(productId) {
+    setProducts((current) =>
+        current.filter((product) => product.id !== productId)
+    );
+  }
+
   return {
     products,
     categories,
@@ -98,5 +104,6 @@ export function useCatalog() {
     addProduct,
     refreshProducts,
     replaceProduct,
+    removeProduct,
   };
 }
