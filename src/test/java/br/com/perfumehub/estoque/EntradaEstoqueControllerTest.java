@@ -1,5 +1,7 @@
 package br.com.perfumehub.estoque;
 
+import static br.com.perfumehub.produto.ProdutoFixtures.comEstoque;
+
 import br.com.perfumehub.categoria.Categoria;
 import br.com.perfumehub.exception.ConflitoException;
 import br.com.perfumehub.produto.Produto;
@@ -15,7 +17,7 @@ import org.springframework.dao.OptimisticLockingFailureException;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
-import java.util.NoSuchElementException;
+import br.com.perfumehub.exception.RecursoNaoEncontradoException;
 
 import static org.hamcrest.Matchers.hasItem;
 
@@ -49,12 +51,11 @@ class EntradaEstoqueControllerTest {
                 "Perfumes femininos"
         );
 
-        Produto produto = new Produto(
+        Produto produto = comEstoque(new Produto(
                 "Lily",
                 new BigDecimal("180.00"),
-                5,
                 categoria
-        );
+        ), 5);
 
         ReflectionTestUtils.setField(produto, "id", 1L);
 
@@ -99,7 +100,7 @@ class EntradaEstoqueControllerTest {
         BigDecimal custoUnitario = new BigDecimal("100.00");
 
         when(entradaEstoqueService.registrar(99L, dataCompra, 10, custoUnitario))
-                .thenThrow(new NoSuchElementException("Produto não encontrado."));
+                .thenThrow(new RecursoNaoEncontradoException("Produto não encontrado."));
 
         mockMvc.perform(post("/entradas-estoque")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -394,14 +395,12 @@ class EntradaEstoqueControllerTest {
         Produto produto1 = new Produto(
                 "Malbec",
                 new BigDecimal("100.00"),
-                0,
                 categoria
         );
 
         Produto produto2 = new Produto(
                 "Egeo",
                 new BigDecimal("80.00"),
-                0,
                 categoria
         );
 

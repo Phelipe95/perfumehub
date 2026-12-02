@@ -1,5 +1,7 @@
 package br.com.perfumehub.produto;
 
+import static br.com.perfumehub.produto.ProdutoFixtures.comEstoque;
+
 import br.com.perfumehub.categoria.Categoria;
 import br.com.perfumehub.categoria.CategoriaRepository;
 
@@ -41,12 +43,11 @@ class ProdutoRepositoryTest {
 
         assertNotNull(categoriaSalva.getId());
 
-        Produto produto = new Produto(
+        Produto produto = comEstoque(new Produto(
             "Malbec",
             new BigDecimal("150.00"),
-            10,
             categoriaSalva
-        );
+        ), 10);
 
         Produto produtoSalvo = produtoRepository.saveAndFlush(produto);
 
@@ -72,12 +73,11 @@ class ProdutoRepositoryTest {
 
         assertNotNull(categoriaSalva.getId());
 
-        Produto produto = new Produto(
+        Produto produto = comEstoque(new Produto(
             "Malbec",
             new BigDecimal("150.00"),
-            10,
             categoriaSalva
-        );
+        ), 10);
 
         Produto produtoSalvo = produtoRepository.saveAndFlush(produto);
 
@@ -107,12 +107,11 @@ class ProdutoRepositoryTest {
 
         assertNotNull(categoriaSalva.getId());
 
-        Produto produto = new Produto(
+        Produto produto = comEstoque(new Produto(
             "Malbec",
             new BigDecimal("150.00"),
-            10,
             categoriaSalva
-        );
+        ), 10);
 
         Produto produtoSalvo = produtoRepository.saveAndFlush(produto);
 
@@ -144,12 +143,11 @@ class ProdutoRepositoryTest {
 
         Categoria categoriaSalva = categoriaRepository.saveAndFlush(categoria);
 
-        Produto produto = new Produto(
+        Produto produto = comEstoque(new Produto(
             "Malbec",
             new BigDecimal("150.00"),
-            10,
             categoriaSalva
-        );
+        ), 10);
 
         Produto produtoSalvo = produtoRepository.saveAndFlush(produto);
 
@@ -181,12 +179,11 @@ class ProdutoRepositoryTest {
         Categoria novaCategoriaSalva =
                 categoriaRepository.saveAndFlush(novaCategoria);
 
-        Produto produto = new Produto(
+        Produto produto = comEstoque(new Produto(
                 "Malbec",
                 new BigDecimal("150.00"),
-                10,
                 categoriaOriginalSalva
-        );
+        ), 10);
 
         Produto produtoSalvo = produtoRepository.saveAndFlush(produto);
         Long idOriginal = produtoSalvo.getId();

@@ -7,7 +7,7 @@
 }
 
 .searchField,
-.categoryField {
+.field {
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
@@ -15,11 +15,11 @@
 }
 
 .searchField {
-  flex: 1 1 16rem;
+  flex: 2 1 16rem;
 }
 
-.categoryField {
-  flex: 0 1 16rem;
+.field {
+  flex: 1 1 10rem;
 }
 
 .catalogFilters input,
@@ -32,4 +32,10 @@
   border: 0.0625rem solid var(--color-border);
   border-radius: 0.5rem;
   font-size: 1rem;
+}
+
+@media (max-width: 30rem) {
+  .field {
+    flex-basis: calc(50% - 0.5rem);
+  }
 }

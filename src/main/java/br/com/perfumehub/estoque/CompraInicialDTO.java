@@ -2,6 +2,7 @@ package br.com.perfumehub.estoque;
 
 import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.PastOrPresent;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.PositiveOrZero;
 
@@ -11,6 +12,7 @@ import java.time.LocalDate;
 public record CompraInicialDTO(
 
         @NotNull(message = "A data da compra é obrigatória.")
+        @PastOrPresent(message = "A data da compra não pode estar no futuro.")
         LocalDate dataCompra,
 
         @NotNull(message = "A quantidade é obrigatória.")

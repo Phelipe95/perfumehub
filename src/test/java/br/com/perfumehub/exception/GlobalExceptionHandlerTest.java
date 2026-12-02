@@ -9,54 +9,56 @@ import org.springframework.http.ResponseEntity;
 import java.sql.SQLException;
 import java.util.List;
 
-import static org.junit.jupiter.api.Assertions.assertSame;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class GlobalExceptionHandlerTest {
 
+    private final GlobalExceptionHandler handler = new GlobalExceptionHandler();
+
     @Test
-    void deveRelancarErroDeIntegridadeComRestricaoDesconhecida() {
-        GlobalExceptionHandler handler = new GlobalExceptionHandler();
-
-        ConstraintViolationException causa = new ConstraintViolationException(
-                "Restrição desconhecida.",
-                new SQLException("Falha simulada.", "23514"),
-                "restricao_desconhecida"
+    void deveRetornar500PadronizadoParaRestricaoDesconhecida() {
+        ResponseEntity<ErroRespostaDTO> resposta = handler.tratarIntegridade(
+                violacao("restricao_desconhecida", "23514")
         );
 
-        DataIntegrityViolationException exception =
-                new DataIntegrityViolationException(
-                        "Falha ao salvar.",
-                        causa
-                );
+        assertEquals(HttpStatus.INTERNAL_SERVER_ERROR, resposta.getStatusCode());
+        assertEquals(
+                List.of(GlobalExceptionHandler.MENSAGEM_ERRO_INTERNO),
+                resposta.getBody().erros()
+        );
+    }
 
-        DataIntegrityViolationException resultado = assertThrows(
-                DataIntegrityViolationException.class,
-                () -> handler.tratarIntegridade(exception)
+    @Test
+    void deveRetornar500PadronizadoSemRestricaoIdentificavel() {
+        ResponseEntity<ErroRespostaDTO> resposta = handler.tratarIntegridade(
+                new DataIntegrityViolationException("Falha sem restrição.")
         );
 
-        assertSame(exception, resultado);
+        assertEquals(HttpStatus.INTERNAL_SERVER_ERROR, resposta.getStatusCode());
+        assertEquals(
+                List.of(GlobalExceptionHandler.MENSAGEM_ERRO_INTERNO),
+                resposta.getBody().erros()
+        );
+    }
+
+    @Test
+    void deveRetornar409ParaNomeDeCategoriaDuplicado() {
+        ResponseEntity<ErroRespostaDTO> resposta = handler.tratarIntegridade(
+                violacao("uk_categoria_nome", "23505")
+        );
+
+        assertEquals(HttpStatus.CONFLICT, resposta.getStatusCode());
+        assertEquals(
+                List.of("Já existe uma categoria com esse nome."),
+                resposta.getBody().erros()
+        );
     }
 
     @Test
     void deveRetornar409ParaConflitoEntreProdutoECategoria() {
-        GlobalExceptionHandler handler = new GlobalExceptionHandler();
-
-        ConstraintViolationException causa = new ConstraintViolationException(
-                "Vínculo inválido.",
-                new SQLException("Falha simulada.", "23503"),
-                "fk_produto_categoria"
+        ResponseEntity<ErroRespostaDTO> resposta = handler.tratarIntegridade(
+                violacao("fk_produto_categoria", "23503")
         );
-
-        DataIntegrityViolationException exception =
-                new DataIntegrityViolationException(
-                        "Falha na operação.",
-                        causa
-                );
-
-        ResponseEntity<ErroRespostaDTO> resposta =
-                handler.tratarIntegridade(exception);
 
         assertEquals(HttpStatus.CONFLICT, resposta.getStatusCode());
         assertEquals(
@@ -69,22 +71,9 @@ class GlobalExceptionHandlerTest {
 
     @Test
     void deveRetornar409ParaConflitoEntreEntradaEProduto() {
-        GlobalExceptionHandler handler = new GlobalExceptionHandler();
-
-        ConstraintViolationException causa = new ConstraintViolationException(
-                "Vínculo inválido.",
-                new SQLException("Falha simulada.", "23503"),
-                "fk_entrada_estoque_produto"
+        ResponseEntity<ErroRespostaDTO> resposta = handler.tratarIntegridade(
+                violacao("fk_entrada_estoque_produto", "23503")
         );
-
-        DataIntegrityViolationException exception =
-                new DataIntegrityViolationException(
-                        "Falha na operação.",
-                        causa
-                );
-
-        ResponseEntity<ErroRespostaDTO> resposta =
-                handler.tratarIntegridade(exception);
 
         assertEquals(HttpStatus.CONFLICT, resposta.getStatusCode());
         assertEquals(
@@ -96,17 +85,22 @@ class GlobalExceptionHandlerTest {
     }
 
     @Test
-    void deveRelancarErroDeIntegridadeSemRestricaoIdentificavel() {
-        GlobalExceptionHandler handler = new GlobalExceptionHandler();
-
-        DataIntegrityViolationException exception =
-                new DataIntegrityViolationException("Falha sem restrição.");
-
-        DataIntegrityViolationException resultado = assertThrows(
-                DataIntegrityViolationException.class,
-                () -> handler.tratarIntegridade(exception)
+    void deveRetornar400ParaRegraDeDominioViolada() {
+        ResponseEntity<ErroRespostaDTO> resposta = handler.tratarRegraDeDominio(
+                new IllegalArgumentException("Preço inválido.")
         );
 
-        assertSame(exception, resultado);
+        assertEquals(HttpStatus.BAD_REQUEST, resposta.getStatusCode());
+        assertEquals(List.of("Preço inválido."), resposta.getBody().erros());
+    }
+
+    private static DataIntegrityViolationException violacao(String restricao, String sqlState) {
+        ConstraintViolationException causa = new ConstraintViolationException(
+                "Violação simulada.",
+                new SQLException("Falha simulada.", sqlState),
+                restricao
+        );
+
+        return new DataIntegrityViolationException("Falha na operação.", causa);
     }
 }

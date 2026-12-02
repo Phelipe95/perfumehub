@@ -15,7 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
-import java.util.NoSuchElementException;
+import br.com.perfumehub.exception.RecursoNaoEncontradoException;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -53,7 +53,6 @@ class EntradaEstoqueLoteIntegrationTest {
                 new Produto(
                         "Malbec",
                         new BigDecimal("150.00"),
-                        0,
                         categoria
                 )
         );
@@ -62,7 +61,6 @@ class EntradaEstoqueLoteIntegrationTest {
                 new Produto(
                         "Egeo",
                         new BigDecimal("120.00"),
-                        0,
                         categoria
                 )
         );
@@ -166,7 +164,6 @@ class EntradaEstoqueLoteIntegrationTest {
                 new Produto(
                         "Malbec",
                         new BigDecimal("150.00"),
-                        0,
                         categoria
                 )
         );
@@ -192,13 +189,13 @@ class EntradaEstoqueLoteIntegrationTest {
                     )
             );
 
-            NoSuchElementException exception = assertThrows(
-                    NoSuchElementException.class,
+            RecursoNaoEncontradoException exception = assertThrows(
+                    RecursoNaoEncontradoException.class,
                     () -> entradaEstoqueService.registrarLote(dto)
             );
 
             assertEquals(
-                    "Produto não encontrado.",
+                    "Produto não encontrado: " + Long.MAX_VALUE + ".",
                     exception.getMessage()
             );
 

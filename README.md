@@ -8,40 +8,49 @@ Projeto de portfólio com **backend Java e frontend React**, desenvolvido a part
 
 | Backend | Frontend | Infraestrutura e testes |
 | --- | --- | --- |
-| Java 21, Spring Boot 4 | React, JavaScript e Vite | PostgreSQL 17 e Docker Compose |
-| Spring Data JPA e Hibernate | CSS Modules | Flyway |
-| Bean Validation | Fetch API e ESLint | JUnit, Mockito e MockMvc |
+| Java 21, Spring Boot 4 | React 19, TypeScript e Vite | PostgreSQL 17, Docker e Docker Compose |
+| Spring Data JPA e Hibernate | React Router e CSS Modules | Flyway |
+| Bean Validation | Fetch API, ESLint e Prettier | JUnit, Mockito, MockMvc e Testcontainers |
+| springdoc-openapi (Swagger) e Actuator | | Vitest e Testing Library |
+| | | GitHub Actions |
 
 ## Funcionalidades
 
 **Backend**
 
 - CRUD de produtos e categorias, com DTOs e validação de dados.
+- Estoque sempre originado de compras: o produto nasce com estoque zero e só recebe unidades por entradas com custo.
 - Cadastro de produto com compra inicial opcional.
-- Entradas de estoque com data, quantidade e custo unitário.
-- Cálculo automático do custo médio ponderado.
-- Edição dos dados do produto preservando estoque e custo médio.
-- Bloqueio da exclusão de produtos com compras e categorias com produtos vinculados.
-- Respostas padronizadas para erros 400, 404 e conflitos 409.
+- Compras com vários itens gravadas em uma única transação (`/entradas-estoque/lote`).
+- Cálculo automático do custo médio ponderado e da margem (preço − custo médio).
+- Histórico de compras por produto.
+- Inativação e reativação de produtos com compras (que não podem ser excluídos).
+- Busca de produtos por nome, categoria e situação.
+- Nomes de categoria únicos sem diferenciar maiúsculas e minúsculas.
+- Edição com controle de versão: uma alteração feita sobre dados desatualizados é recusada com 409.
+- Respostas de erro padronizadas, inclusive para 405, 415 e 500, com mensagens por campo.
+- Perfis `dev`, `prod` e `test`, CORS configurável por variável de ambiente e health check.
 
 **Frontend**
 
-- Catálogo integrado à API, com busca e filtro por categoria.
-- Cadastro de produtos e categorias com atualização imediata da interface.
-- Compra inicial integrada ao cadastro do produto.
-- Skeleton Screen no carregamento do catálogo.
-- Modais com limpeza dos campos e bloqueio de fechamento durante salvamentos.
-- Interface para montar compras com vários itens, incluindo busca com sugestões, quantidade, subtotal e remoção.
-
-> O envio da compra com vários itens ainda está em desenvolvimento. Edição e exclusão pela interface, vendas, relatórios e navegação entre as demais telas também estão pendentes.
+- Navegação entre Estoque e Categorias, com página 404.
+- Catálogo com busca sem acentos, filtro por categoria e situação e ordenação por nome, preço ou estoque.
+- Cartões com custo médio, margem e alertas de "Sem estoque", "Estoque baixo" e "Inativo".
+- Cadastro, edição, exclusão, inativação e reativação de produtos.
+- Gestão de categorias: criação, edição, exclusão e quantidade de produtos por categoria.
+- Registro de compras com vários itens: busca acessível (combobox com teclado), edição de itens, soma de itens repetidos e total da compra.
+- Valores monetários aceitam vírgula e são calculados em centavos, sem erros de arredondamento.
+- Notificações (toasts) de sucesso e erro, botão "Tentar novamente" e atualização do estoque sem recarregar a tela.
+- Modais acessíveis, com bloqueio de fechamento durante salvamentos.
 
 ## Destaques técnicos
 
-- **Transações:** produto e compra inicial são gravados juntos; uma falha desfaz a operação.
-- **Concorrência:** versionamento otimista com `@Version` impede que uma gravação desatualizada sobrescreva o estoque.
+- **Transações:** produto e compra inicial, assim como os itens de uma compra, são gravados juntos; uma falha desfaz a operação.
+- **Concorrência:** versionamento otimista com `@Version` impede que uma gravação desatualizada sobrescreva o estoque; o PUT exige a versão lida pelo cliente.
 - **Histórico de custos:** cada entrada mantém seu custo; compras com preços diferentes não exigem duplicar produtos.
-- **Separação de responsabilidades:** backend organizado por domínio; frontend dividido em componentes, hooks, serviços HTTP e utilitários.
-- **121 testes de backend aprovados** na última execução completa, incluindo persistência, validação, rollback e conflito entre compras concorrentes.
+- **Consultas:** `open-in-view` desativado, `@EntityGraph`/`join fetch` para evitar N+1 e índices nas chaves estrangeiras.
+- **Separação de responsabilidades:** backend organizado por domínio; frontend dividido em componentes, páginas, hooks, contextos, serviços HTTP e utilitários tipados.
+- **Testes:** backend com testes unitários, de controller e de integração em PostgreSQL real (Testcontainers); frontend com testes de utilitários, cliente HTTP e componentes.
 
 O custo médio considera o saldo existente e a nova entrada:
 
@@ -54,69 +63,119 @@ O cálculo utiliza seis casas decimais. O preço de venda permanece independente
 
 ## API
 
-URL local: `http://localhost:8080`.
+URL local: `http://localhost:8080`. Documentação interativa (perfil `dev`): `http://localhost:8080/swagger-ui.html`. Health check: `/actuator/health`.
 
 | Recurso | Operações |
 | --- | --- |
-| `/produtos` | GET e POST |
+| `/produtos?nome=&categoriaId=&ativo=` | GET (filtros opcionais) e POST |
 | `/produtos/{id}` | GET, PUT e DELETE |
+| `/produtos/{id}/entradas` | GET — histórico de compras do produto |
+| `/produtos/{id}/inativar` | PATCH |
+| `/produtos/{id}/reativar` | PATCH |
 | `/categorias` | GET e POST |
 | `/categorias/{id}` | GET, PUT e DELETE |
-| `/entradas-estoque` | POST — uma entrada por requisição |
+| `/entradas-estoque` | POST — uma entrada |
+| `/entradas-estoque/lote` | POST — compra com vários itens, em uma transação |
 
-O PUT de produtos recebe somente nome, preço e categoria. As exclusões retornam 204; os cadastros retornam 201.
+Cadastros retornam 201 e exclusões, 204. Produtos com compras não podem ser excluídos (409): inative-os. Produtos inativos não recebem novas compras. Valores monetários podem ser enviados como número ou texto (`"150.00"`); datas de compra não podem estar no futuro.
 
 ### Produto com compra inicial
 
-`POST /produtos`, com `Content-Type: application/json`:
+`POST /produtos`:
 
 ```json
 {
   "nome": "Malbec",
-  "preco": 150.00,
-  "quantidadeEstoque": 0,
+  "preco": "150.00",
   "categoriaId": 1,
   "compraInicial": {
     "dataCompra": "2026-11-21",
     "quantidade": 10,
-    "custoUnitario": 100.00
+    "custoUnitario": "100.00"
   }
 }
 ```
 
-A categoria deve existir. Com compra inicial, o estoque informado deve ser zero; a entrada acrescenta a quantidade comprada. Para cadastrar sem compra, omita `compraInicial` ou envie `null`.
+O produto sempre começa com estoque zero; a compra inicial acrescenta a quantidade comprada. Para cadastrar sem compra, omita `compraInicial` ou envie `null`.
 
-Exemplo de erro padronizado:
+Resposta:
 
 ```json
 {
-  "erros": ["Já existe uma categoria com esse nome."]
+  "id": 1,
+  "nome": "Malbec",
+  "preco": 150.00,
+  "quantidadeEstoque": 10,
+  "categoriaId": 1,
+  "categoriaNome": "Amadeirados",
+  "custoMedio": 100.00,
+  "margem": 50.00,
+  "ativo": true,
+  "possuiCompras": true,
+  "versao": 1
+}
+```
+
+### Edição de produto
+
+`PUT /produtos/{id}` recebe nome, preço, categoria e a `versao` lida anteriormente. Estoque e custo médio não são alterados por essa rota.
+
+```json
+{ "nome": "Malbec Gold", "preco": "169.90", "categoriaId": 1, "versao": 1 }
+```
+
+### Compra com vários itens
+
+`POST /entradas-estoque/lote`:
+
+```json
+{
+  "dataCompra": "2026-11-21",
+  "itens": [
+    { "produtoId": 1, "quantidade": 5, "custoUnitario": "98.50" },
+    { "produtoId": 2, "quantidade": 2, "custoUnitario": "120.00" }
+  ]
+}
+```
+
+### Erros
+
+Todas as respostas de erro seguem o mesmo formato. Em erros de validação, `campos` indica o campo de cada mensagem:
+
+```json
+{
+  "erros": ["O nome do produto é obrigatório."],
+  "campos": [{ "campo": "nome", "mensagem": "O nome do produto é obrigatório." }]
 }
 ```
 
 ## Como executar
 
-Pré-requisitos: **JDK 21, Docker e Node.js com npm**. O ambiente de desenvolvimento utiliza Node.js 24 e npm 11.
+Pré-requisitos: **JDK 21, Docker e Node.js 22+ com npm**.
 
-Os comandos abaixo usam PowerShell.
+Copie `.env.example` para `.env` na raiz e defina `DB_PASSWORD`. Se o volume do banco já existir, use a senha original.
 
-### Backend
+### Tudo com Docker
 
 ```powershell
-git clone https://github.com/Phelipe95/perfumehub.git
-cd perfumehub
-$env:DB_PASSWORD = "sua_senha_local"
+docker compose --profile app up -d --build
+```
+
+Acesse `http://localhost:8081`. A API fica em `http://localhost:8080` (perfil `prod`, sem Swagger).
+
+### Desenvolvimento
+
+Banco e backend (PowerShell, na raiz):
+
+```powershell
 docker compose up -d
+$env:DB_PASSWORD = "sua_senha_local"
 .\mvnw.cmd spring-boot:run
 ```
 
-Aguarde o PostgreSQL ficar disponível antes de iniciar a aplicação. O Flyway aplica as migrações automaticamente.
+O perfil `dev` é o padrão. O Flyway aplica as migrações automaticamente.
 
-Use a senha original se o volume do banco já estiver inicializado. Defina `DB_PASSWORD` na mesma sessão que executará o backend.
-
-### Frontend
-
-Em outro terminal, na raiz do projeto:
+Frontend, em outro terminal:
 
 ```powershell
 cd frontend
@@ -124,42 +183,37 @@ npm ci
 npm run dev
 ```
 
-Acesse `http://localhost:5173`. O proxy do Vite encaminha `/api` para o backend em `http://localhost:8080` durante o desenvolvimento.
+Acesse `http://localhost:5173`. O proxy do Vite encaminha `/api` para `http://localhost:8080` (configurável por `API_PROXY_TARGET`; veja `frontend/.env.example`).
 
 ## Testes
 
-Com o PostgreSQL em execução, crie o banco de testes **uma única vez**:
-
-```powershell
-docker compose exec postgres createdb -U perfumehub perfumehub_test
-```
-
-Na raiz, com `DB_PASSWORD` definida:
+Backend (na raiz; precisa apenas do Docker em execução — o Testcontainers sobe um PostgreSQL 17 temporário):
 
 ```powershell
 .\mvnw.cmd test
 ```
 
-Os testes de integração usam o perfil `test` e o banco `perfumehub_test`.
-
-No diretório `frontend`:
+Frontend (no diretório `frontend`):
 
 ```powershell
+npm test            # Vitest
+npm run typecheck
 npm run lint
+npm run format:check
 npm run build
 ```
 
-Ainda não há uma suíte automatizada de testes do frontend.
+O GitHub Actions executa as duas suítes, o lint, a verificação de formatação e o build a cada push e pull request.
 
 ## Próximas etapas
 
-- Gravar compras com vários itens em uma única transação e integrar o envio pela interface.
-- Integrar edição e exclusão de produtos e navegação entre páginas.
 - Registrar vendas para clientes identificados ou avulsos.
-- Criar relatórios por período, com dashboard e exportação de planilha.
-- Documentar a API com OpenAPI/Swagger e adicionar testes do frontend.
+- Ajustes de estoque (perdas, avarias, inventário) e estoque mínimo por produto.
+- Atributos de perfume (marca, volume, concentração).
+- Compra como entidade própria, com fornecedor e histórico agrupado.
+- Autenticação.
+- Relatórios por período, com dashboard e exportação de planilha.
 
 ## Autor
 
 **Phelipe Bessa** — [GitHub](https://github.com/Phelipe95)
-

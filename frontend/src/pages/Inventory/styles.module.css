@@ -32,3 +32,19 @@
   text-align: center;
   color: var(--color-text-muted);
 }
+
+.emptyMessage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+}
+
+.emptyMessage p {
+  margin: 0;
+}
+
+.refreshing {
+  color: var(--color-green);
+  font-weight: 600;
+}

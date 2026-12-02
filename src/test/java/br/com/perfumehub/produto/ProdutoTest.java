@@ -1,5 +1,7 @@
 package br.com.perfumehub.produto;
 
+import static br.com.perfumehub.produto.ProdutoFixtures.comEstoque;
+
 import br.com.perfumehub.exception.ConflitoException;
 import org.junit.jupiter.api.Test;
 import br.com.perfumehub.categoria.Categoria;
@@ -19,24 +21,6 @@ class ProdutoTest {
             new Produto(
                 "Malbec",
                 new BigDecimal("-50.00"),
-                10,
-                categoria
-            );
-        });
-    }
-
-    @Test
-    void deveRejeitarEstoqueNegativo() {
-        Categoria categoria = new Categoria(
-            "Feminino",
-            "Perfumes femininos"
-        );
-
-        assertThrows(IllegalArgumentException.class, () -> {
-            new Produto(
-                "Floratta Red",
-                new BigDecimal("150.00"),
-                -5,
                 categoria
             );
         });
@@ -53,7 +37,6 @@ class ProdutoTest {
             new Produto(
                 "  ",
                 new BigDecimal("150.00"),
-                0,
                 categoria
             );
         });
@@ -65,7 +48,6 @@ class ProdutoTest {
             new Produto(
                 "Egeo",
                 new BigDecimal("150.00"),
-                10,
                 null
             );
         });
@@ -78,12 +60,11 @@ class ProdutoTest {
             "Perfumes masculinos"
         );
 
-        Produto produto = new Produto(
+        Produto produto = comEstoque(new Produto(
             "Malbec",
             new BigDecimal("150.00"),
-            10,
             categoria
-        );
+        ), 10);
 
         assertEquals("Malbec", produto.getNome());
         assertEquals(new BigDecimal("150.00"), produto.getPreco());
@@ -98,12 +79,11 @@ class ProdutoTest {
             "Perfumes masculinos"
         );
 
-        Produto produto = new Produto(
+        Produto produto = comEstoque(new Produto(
             "Malbec",
             new BigDecimal("150.00"),
-            10,
             categoria
-        );
+        ), 10);
 
         assertThrows(IllegalArgumentException.class,
             () -> produto.alterarPreco(new BigDecimal("-50.00")));
@@ -118,12 +98,11 @@ class ProdutoTest {
             "Perfumes masculinos"
         );
 
-        Produto produto = new Produto(
+        Produto produto = comEstoque(new Produto(
             "Malbec",
             new BigDecimal("150.00"),
-            10,
             categoria
-        );
+        ), 10);
 
         assertThrows(IllegalArgumentException.class,
             () -> produto.alterarPreco(null));
@@ -146,7 +125,6 @@ class ProdutoTest {
         Produto produto = new Produto(
                 "Malbec",
                 new BigDecimal("150.00"),
-                0,
                 categoria1
         );
 
@@ -176,12 +154,11 @@ class ProdutoTest {
                 "Perfumes masculinos"
         );
 
-        Produto produto = new Produto(
+        Produto produto = comEstoque(new Produto(
                 "Malbec",
                 new BigDecimal("150.00"),
-                10,
                 categoria
-        );
+        ), 10);
 
         assertThrows(IllegalArgumentException.class, () ->
                 produto.atualizar(
@@ -203,12 +180,11 @@ class ProdutoTest {
                 "Perfumes masculinos"
         );
 
-        Produto produto = new Produto(
+        Produto produto = comEstoque(new Produto(
                 "Malbec",
                 new BigDecimal("150.00"),
-                10,
                 categoria
-        );
+        ), 10);
 
         assertThrows(IllegalArgumentException.class, () ->
                 produto.atualizar(
@@ -230,12 +206,11 @@ class ProdutoTest {
                 "Perfumes masculinos"
         );
 
-        Produto produto = new Produto(
+        Produto produto = comEstoque(new Produto(
                 "Malbec",
                 new BigDecimal("150.00"),
-                10,
                 categoria
-        );
+        ), 10);
 
         assertThrows(IllegalArgumentException.class, () ->
                 produto.atualizar(
@@ -257,12 +232,11 @@ class ProdutoTest {
                 "Perfumes masculinos"
         );
 
-        Produto produto = new Produto(
+        Produto produto = comEstoque(new Produto(
                 "Malbec",
                 new BigDecimal("150.00"),
-                10,
                 categoria
-        );
+        ), 10);
 
         assertThrows(IllegalArgumentException.class, () ->
                 produto.atualizar(
@@ -284,12 +258,11 @@ class ProdutoTest {
                 "Perfumes masculinos"
         );
 
-        Produto produto = new Produto(
+        Produto produto = comEstoque(new Produto(
                 "Malbec",
                 new BigDecimal("150.00"),
-                10,
                 categoria
-        );
+        ), 10);
 
         assertThrows(IllegalArgumentException.class, () ->
                 produto.atualizar(
@@ -311,12 +284,11 @@ class ProdutoTest {
                 "Perfumes masculinos"
         );
 
-        Produto produto = new Produto(
+        Produto produto = comEstoque(new Produto(
                 "Malbec",
                 new BigDecimal("150.00"),
-                10,
                 categoria
-        );
+        ), 10);
 
         produto.atualizar(
                 "Lily",
@@ -340,7 +312,6 @@ class ProdutoTest {
         Produto produto = new Produto(
                 "Malbec",
                 new BigDecimal("150.00"),
-                0,
                 categoria
         );
 
@@ -363,7 +334,6 @@ class ProdutoTest {
         Produto produto = new Produto(
                 "Malbec",
                 new BigDecimal("150.00"),
-                0,
                 categoria
         );
 
@@ -384,18 +354,19 @@ class ProdutoTest {
     }
 
     @Test
-    void deveRejeitarEntradaQuandoEstoqueAtualTemCustoDesconhecido() {
+    void deveRejeitarEntradaEmProdutoInativo() {
         Categoria categoria = new Categoria(
                 "Masculino",
                 "Perfumes masculinos"
         );
 
-        Produto produto = new Produto(
+        Produto produto = comEstoque(new Produto(
                 "Malbec",
                 new BigDecimal("150.00"),
-                5,
                 categoria
-        );
+        ), 5);
+
+        produto.inativar();
 
         assertThrows(
                 ConflitoException.class,
@@ -403,7 +374,65 @@ class ProdutoTest {
         );
 
         assertEquals(5, produto.getQuantidadeEstoque());
+        assertEquals(new BigDecimal("100.000000"), produto.getCustoMedio());
+    }
+
+    @Test
+    void deveIniciarAtivoComEstoqueZeroESemCusto() {
+        Produto produto = new Produto(
+                "Malbec",
+                new BigDecimal("150.00"),
+                new Categoria("Masculino", null)
+        );
+
+        assertTrue(produto.isAtivo());
+        assertEquals(0, produto.getQuantidadeEstoque());
         assertNull(produto.getCustoMedio());
+    }
+
+    @Test
+    void deveInativarEReativarProduto() {
+        Produto produto = new Produto(
+                "Malbec",
+                new BigDecimal("150.00"),
+                new Categoria("Masculino", null)
+        );
+
+        produto.inativar();
+        assertFalse(produto.isAtivo());
+
+        produto.reativar();
+        assertTrue(produto.isAtivo());
+    }
+
+    @Test
+    void deveRemoverEspacosDasExtremidadesDoNome() {
+        Produto produto = new Produto(
+                "  Malbec  ",
+                new BigDecimal("150.00"),
+                new Categoria("Masculino", null)
+        );
+
+        assertEquals("Malbec", produto.getNome());
+    }
+
+    @Test
+    void deveRejeitarVersaoDiferenteDaAtual() {
+        Produto produto = new Produto(
+                "Malbec",
+                new BigDecimal("150.00"),
+                new Categoria("Masculino", null)
+        );
+
+        // Produto ainda não persistido: versão atual é nula.
+        assertDoesNotThrow(() -> produto.verificarVersao(null));
+
+        ConflitoException exception = assertThrows(
+                ConflitoException.class,
+                () -> produto.verificarVersao(3L)
+        );
+
+        assertEquals(Produto.MENSAGEM_VERSAO_DESATUALIZADA, exception.getMessage());
     }
 
     @Test
@@ -416,7 +445,6 @@ class ProdutoTest {
         Produto produto = new Produto(
                 "Malbec",
                 new BigDecimal("150.00"),
-                0,
                 categoria
         );
 
@@ -439,7 +467,6 @@ class ProdutoTest {
         Produto produto = new Produto(
                 "Malbec",
                 new BigDecimal("150.00"),
-                0,
                 categoria
         );
 
@@ -462,7 +489,6 @@ class ProdutoTest {
         Produto produto = new Produto(
                 "Malbec",
                 new BigDecimal("150.00"),
-                0,
                 categoria
         );
 
@@ -485,7 +511,6 @@ class ProdutoTest {
         Produto produto = new Produto(
                 "Malbec",
                 new BigDecimal("150.00"),
-                0,
                 categoria
         );
 
@@ -516,7 +541,6 @@ class ProdutoTest {
         Produto produto = new Produto(
                 "Malbec",
                 new BigDecimal("150.00"),
-                0,
                 categoria
         );
 
@@ -543,7 +567,6 @@ class ProdutoTest {
         Produto produto = new Produto(
                 "Malbec",
                 new BigDecimal("150.00"),
-                0,
                 categoria
         );
 
@@ -565,7 +588,6 @@ class ProdutoTest {
         Produto produto = new Produto(
                 "Malbec",
                 new BigDecimal("150.00"),
-                0,
                 categoria
         );
 
@@ -583,12 +605,11 @@ class ProdutoTest {
                 "Perfumes masculinos"
         );
 
-        Produto produto = new Produto(
+        Produto produto = comEstoque(new Produto(
                 "Malbec",
                 new BigDecimal("150.00"),
-                10,
                 categoria
-        );
+        ), 10);
 
         assertThrows(
                 IllegalArgumentException.class,
@@ -617,7 +638,6 @@ class ProdutoTest {
         Produto produto = new Produto(
                 nome,
                 new BigDecimal("150.00"),
-                0,
                 categoria
         );
 

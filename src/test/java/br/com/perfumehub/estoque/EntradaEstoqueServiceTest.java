@@ -12,7 +12,7 @@ import org.springframework.test.context.ActiveProfiles;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
-import java.util.NoSuchElementException;
+import br.com.perfumehub.exception.RecursoNaoEncontradoException;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -45,7 +45,6 @@ class EntradaEstoqueServiceTest {
         Produto produto = new Produto(
                 "Malbec",
                 new BigDecimal("150.00"),
-                0,
                 categoriaSalva
         );
 
@@ -93,8 +92,8 @@ class EntradaEstoqueServiceTest {
 
         long totalAntes = entradaEstoqueRepository.count();
 
-        NoSuchElementException exception = assertThrows(
-                NoSuchElementException.class,
+        RecursoNaoEncontradoException exception = assertThrows(
+                RecursoNaoEncontradoException.class,
                 () -> entradaEstoqueService.registrar(
                         produtoId,
                         LocalDate.of(2026,11,8),
@@ -119,7 +118,6 @@ class EntradaEstoqueServiceTest {
         Produto produto = new Produto(
                 "Malbec",
                 new BigDecimal("150.00"),
-                0,
                 categoriaSalva
         );
 

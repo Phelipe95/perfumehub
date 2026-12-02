@@ -75,7 +75,6 @@ class ProdutoServiceIntegrationTest {
         ProdutoCadastroDTO dto = new ProdutoCadastroDTO(
                 "Malbec",
                 new BigDecimal("150.00"),
-                0,
                 categoria.getId(),
                 compraInicial
         );
@@ -127,7 +126,6 @@ class ProdutoServiceIntegrationTest {
         ProdutoCadastroDTO dto = new ProdutoCadastroDTO(
                 "Produto rollback",
                 new BigDecimal("150.00"),
-                0,
                 categoria.getId(),
                 compraInicial
         );
@@ -162,7 +160,6 @@ class ProdutoServiceIntegrationTest {
                 new Produto(
                         "Malbec",
                         new BigDecimal("150.00"),
-                        0,
                         categoria
                 )
         );
@@ -228,7 +225,6 @@ class ProdutoServiceIntegrationTest {
                 new Produto(
                         "Malbec",
                         new BigDecimal("150.00"),
-                        0,
                         categoria
                 )
         );

@@ -1,16 +1,20 @@
 package br.com.perfumehub.produto;
 
+import br.com.perfumehub.estoque.CompraInicialDTO;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMin;
-import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
-import jakarta.validation.constraints.Digits;
-import jakarta.validation.Valid;
-import br.com.perfumehub.estoque.CompraInicialDTO;
 
 import java.math.BigDecimal;
 
+/**
+ * Cadastro de produto. O estoque sempre começa em zero e só aumenta por
+ * compras (compra inicial opcional ou entradas de estoque), para que o
+ * custo médio seja sempre conhecido.
+ */
 public record ProdutoCadastroDTO(
 
         @NotBlank(message = "O nome do produto é obrigatório.")
@@ -29,13 +33,10 @@ public record ProdutoCadastroDTO(
         )
         BigDecimal preco,
 
-        @NotNull(message = "O estoque do produto é obrigatório.")
-        @Min(value = 0, message = "O estoque não pode ser negativo.")
-        Integer quantidadeEstoque,
-
         @NotNull(message = "A categoria do produto é obrigatória.")
         Long categoriaId,
 
         @Valid
         CompraInicialDTO compraInicial
-) {}
+) {
+}

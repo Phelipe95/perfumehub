@@ -7,9 +7,12 @@
   cursor: pointer;
 }
 
-.primary:hover { filter: brightness(1.1); }
+.primary:hover:not(:disabled) {
+  filter: brightness(1.1);
+}
 
-.secondary, .danger {
+.secondary,
+.danger {
   padding: 0.625rem 0.875rem;
   background: transparent;
   border: 0.0625rem solid var(--color-border);
@@ -17,6 +20,22 @@
   cursor: pointer;
 }
 
-.secondary { color: var(--color-green); }
-.danger { color: var(--color-danger); }
-.secondary:hover, .danger:hover { background-color: var(--color-selection); }
+.secondary {
+  color: var(--color-green);
+}
+
+.danger {
+  color: var(--color-danger);
+}
+
+.secondary:hover:not(:disabled),
+.danger:hover:not(:disabled) {
+  background-color: var(--color-selection);
+}
+
+.primary:disabled,
+.secondary:disabled,
+.danger:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}

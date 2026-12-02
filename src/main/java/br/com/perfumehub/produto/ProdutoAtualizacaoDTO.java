@@ -23,6 +23,13 @@ public record ProdutoAtualizacaoDTO(
         BigDecimal preco,
 
         @NotNull(message = "A categoria do produto é obrigatória.")
-        Long categoriaId
+        Long categoriaId,
+
+        /*
+         * Versão lida pelo cliente (campo "versao" da resposta). Se o produto
+         * mudou desde então, a atualização é recusada com 409.
+         */
+        @NotNull(message = "A versão do produto é obrigatória.")
+        Long versao
 ) {
 }

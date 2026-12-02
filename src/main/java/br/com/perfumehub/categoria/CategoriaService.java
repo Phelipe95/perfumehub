@@ -1,14 +1,19 @@
 package br.com.perfumehub.categoria;
 
 import br.com.perfumehub.exception.ConflitoException;
+import br.com.perfumehub.exception.RecursoNaoEncontradoException;
 import br.com.perfumehub.produto.ProdutoRepository;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
-import java.util.NoSuchElementException;
 
 @Service
 public class CategoriaService {
+
+    private static final String MENSAGEM_NOME_DUPLICADO =
+            "Já existe uma categoria com esse nome.";
 
     private final CategoriaRepository categoriaRepository;
     private final ProdutoRepository produtoRepository;
@@ -21,9 +26,10 @@ public class CategoriaService {
         this.produtoRepository = produtoRepository;
     }
 
+    @Transactional
     public Categoria cadastrar(CategoriaCadastroDTO dto) {
-        if (categoriaRepository.existsByNome(dto.nome())) {
-            throw new ConflitoException("Já existe uma categoria com esse nome.");
+        if (categoriaRepository.existsByNomeIgnoreCase(Categoria.normalizarNome(dto.nome()))) {
+            throw new ConflitoException(MENSAGEM_NOME_DUPLICADO);
         }
 
         Categoria categoria = new Categoria(
@@ -34,20 +40,26 @@ public class CategoriaService {
         return categoriaRepository.save(categoria);
     }
 
+    @Transactional(readOnly = true)
     public List<Categoria> listarTodas() {
-        return categoriaRepository.findAll();
+        return categoriaRepository.findAll(Sort.by("nome").ascending());
     }
 
+    @Transactional(readOnly = true)
     public Categoria buscarPorId(Long id) {
         return categoriaRepository.findById(id)
-                .orElseThrow(() -> new NoSuchElementException("Categoria não encontrada."));
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Categoria não encontrada."));
     }
 
+    @Transactional
     public Categoria atualizar(Long id, CategoriaCadastroDTO dto) {
         Categoria categoria = buscarPorId(id);
 
-        if (categoriaRepository.existsByNomeAndIdNot(dto.nome(), id)) {
-            throw new ConflitoException("Já existe uma categoria com esse nome.");
+        if (categoriaRepository.existsByNomeIgnoreCaseAndIdNot(
+                Categoria.normalizarNome(dto.nome()),
+                id
+        )) {
+            throw new ConflitoException(MENSAGEM_NOME_DUPLICADO);
         }
 
         categoria.atualizar(
@@ -58,7 +70,8 @@ public class CategoriaService {
         return categoriaRepository.save(categoria);
     }
 
-    public  void excluirPorId(Long id) {
+    @Transactional
+    public void excluirPorId(Long id) {
         Categoria categoria = buscarPorId(id);
 
         if (produtoRepository.existsByCategoria_Id(id)) {
@@ -66,6 +79,5 @@ public class CategoriaService {
         }
 
         categoriaRepository.delete(categoria);
-
     }
 }

@@ -71,3 +71,4 @@ desktop.ini
 coverage/
 jacoco.exec
 *.exec
+!.env.example

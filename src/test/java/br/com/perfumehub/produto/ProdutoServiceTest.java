@@ -1,11 +1,14 @@
 package br.com.perfumehub.produto;
 
+import static br.com.perfumehub.produto.ProdutoFixtures.comEstoque;
+
 import br.com.perfumehub.categoria.Categoria;
 import br.com.perfumehub.categoria.CategoriaRepository;
 import br.com.perfumehub.estoque.CompraInicialDTO;
 import br.com.perfumehub.estoque.EntradaEstoqueRepository;
 import br.com.perfumehub.estoque.EntradaEstoqueService;
 import br.com.perfumehub.exception.ConflitoException;
+import br.com.perfumehub.exception.RecursoNaoEncontradoException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -16,7 +19,6 @@ import org.springframework.test.util.ReflectionTestUtils;
 import java.time.LocalDate;
 import java.util.List;
 import java.math.BigDecimal;
-import java.util.NoSuchElementException;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -43,7 +45,7 @@ class ProdutoServiceTest {
     @Test
     void deveListarTodosOsProdutos() {
 
-        when(produtoRepository.findAll())
+        when(produtoRepository.buscar(null, null, null))
                 .thenReturn(List.of());
 
         List<Produto> resultado = produtoService.listarTodos();
@@ -58,21 +60,19 @@ class ProdutoServiceTest {
                 "Perfumes masculinos"
         );
 
-        Produto produto1 = new Produto(
+        Produto produto1 = comEstoque(new Produto(
                 "Malbec",
                 new BigDecimal("150.00"),
-                10,
                 categoria
-        );
+        ), 10);
 
-        Produto produto2 = new Produto(
+        Produto produto2 = comEstoque(new Produto(
                 "Quasar",
                 new BigDecimal("120.00"),
-                15,
                 categoria
-        );
+        ), 15);
 
-        when(produtoRepository.findAll())
+        when(produtoRepository.buscar(null, null, null))
                 .thenReturn(List.of(produto1, produto2));
 
         List<Produto> resultado = produtoService.listarTodos();
@@ -89,7 +89,7 @@ class ProdutoServiceTest {
                 resultado.get(1).getNome()
         );
 
-        verify(produtoRepository).findAll();
+        verify(produtoRepository).buscar(null, null, null);
     }
 
     @Test
@@ -99,12 +99,11 @@ class ProdutoServiceTest {
                 "Perfumes masculinos"
         );
 
-        Produto produto= new Produto(
+        Produto produto= comEstoque(new Produto(
                 "Malbec",
                 new BigDecimal("150.00"),
-                10,
                 categoria
-        );
+        ), 10);
 
         when(produtoRepository.findById(1L))
                 .thenReturn(Optional.of(produto));
@@ -125,7 +124,7 @@ class ProdutoServiceTest {
                 .thenReturn(Optional.empty());
 
         assertThrows(
-                NoSuchElementException.class,
+                RecursoNaoEncontradoException.class,
                 () -> produtoService.buscarPorId(99L)
         );
 
@@ -142,7 +141,6 @@ class ProdutoServiceTest {
         ProdutoCadastroDTO dto = new ProdutoCadastroDTO(
                 "Malbec",
                 new BigDecimal("150.00"),
-                10,
                 1L,
                 null
         );
@@ -157,7 +155,8 @@ class ProdutoServiceTest {
 
         assertEquals("Malbec", produtoSalvo.getNome());
         assertEquals(new BigDecimal("150.00"), produtoSalvo.getPreco());
-        assertEquals(10, produtoSalvo.getQuantidadeEstoque());
+        assertEquals(0, produtoSalvo.getQuantidadeEstoque());
+        assertNull(produtoSalvo.getCustoMedio());
         assertSame(categoria, produtoSalvo.getCategoria());
 
         verify(categoriaRepository).findById(1L);
@@ -175,7 +174,6 @@ class ProdutoServiceTest {
         Produto produto = new Produto(
                 "Malbec",
                 new BigDecimal("150.00"),
-                0,
                 categoria
         );
 
@@ -199,12 +197,11 @@ class ProdutoServiceTest {
                 "Perfumes masculinos"
         );
 
-        Produto produto = new Produto(
+        Produto produto = comEstoque(new Produto(
                 "Malbec",
                 new BigDecimal("150.00"),
-                3,
                 categoria
-        );
+        ), 3);
 
         when(produtoRepository.findById(1L))
                 .thenReturn(Optional.of(produto));
@@ -231,8 +228,8 @@ class ProdutoServiceTest {
         when(produtoRepository.findById(99L))
                 .thenReturn(Optional.empty());
 
-        NoSuchElementException exception = assertThrows(
-                NoSuchElementException.class,
+        RecursoNaoEncontradoException exception = assertThrows(
+                RecursoNaoEncontradoException.class,
                 () -> produtoService.excluirPorId(99L)
         );
 
@@ -251,13 +248,12 @@ class ProdutoServiceTest {
         ProdutoCadastroDTO dto = new ProdutoCadastroDTO(
                 "Malbec",
                 new BigDecimal("150.00"),
-                10,
                 99L,
                 null
         );
 
         assertThrows(
-                NoSuchElementException.class,
+                RecursoNaoEncontradoException.class,
                 () -> produtoService.cadastrar(dto)
         );
 
@@ -277,17 +273,17 @@ class ProdutoServiceTest {
                 "Perfumes femininos"
         );
 
-        Produto produto = new Produto(
+        Produto produto = comEstoque(new Produto(
                 "Malbec",
                 new BigDecimal("150.00"),
-                10,
                 categoria1
-        );
+        ), 10);
 
         ProdutoAtualizacaoDTO atualizacaoDTO = new ProdutoAtualizacaoDTO(
                 "Lily",
                 new BigDecimal("180.00"),
-                2L
+                2L,
+                0L
         );
 
         when(produtoRepository.findById(1L))
@@ -296,7 +292,9 @@ class ProdutoServiceTest {
         when(categoriaRepository.findById(2L))
                 .thenReturn(Optional.of(categoria2));
 
-        when(produtoRepository.save(produto))
+        ReflectionTestUtils.setField(produto, "versao", 0L);
+
+        when(produtoRepository.saveAndFlush(produto))
                 .thenReturn(produto);
 
         Produto resultado = produtoService.atualizar(1L, atualizacaoDTO);
@@ -308,7 +306,7 @@ class ProdutoServiceTest {
 
         verify(produtoRepository).findById(1L);
         verify(categoriaRepository).findById(2L);
-        verify(produtoRepository).save(produto);
+        verify(produtoRepository).saveAndFlush(produto);
     }
 
     @Test
@@ -316,14 +314,15 @@ class ProdutoServiceTest {
         ProdutoAtualizacaoDTO dto = new ProdutoAtualizacaoDTO(
                 "Lily",
                 new BigDecimal("180.00"),
-                2L
+                2L,
+                0L
         );
 
         when(produtoRepository.findById(99L))
                 .thenReturn(Optional.empty());
 
-        NoSuchElementException exception = assertThrows(
-                NoSuchElementException.class,
+        RecursoNaoEncontradoException exception = assertThrows(
+                RecursoNaoEncontradoException.class,
                 () -> produtoService.atualizar(99L, dto)
         );
 
@@ -331,7 +330,7 @@ class ProdutoServiceTest {
 
         verify(produtoRepository).findById(99L);
         verifyNoInteractions(categoriaRepository);
-        verify(produtoRepository, never()).save(any(Produto.class));
+        verify(produtoRepository, never()).saveAndFlush(any(Produto.class));
     }
 
     @Test
@@ -341,18 +340,20 @@ class ProdutoServiceTest {
                 "Perfumes masculinos"
         );
 
-        Produto produto = new Produto(
+        Produto produto = comEstoque(new Produto(
                 "Malbec",
                 new BigDecimal("150.00"),
-                10,
                 categoria
-        );
+        ), 10);
 
         ProdutoAtualizacaoDTO dto = new ProdutoAtualizacaoDTO(
                 "Lily",
                 new BigDecimal("180.00"),
-                99L
+                99L,
+                0L
         );
+
+        ReflectionTestUtils.setField(produto, "versao", 0L);
 
         when(produtoRepository.findById(1L))
                 .thenReturn(Optional.of(produto));
@@ -360,8 +361,8 @@ class ProdutoServiceTest {
         when(categoriaRepository.findById(99L))
                 .thenReturn(Optional.empty());
 
-        NoSuchElementException exception = assertThrows(
-                NoSuchElementException.class,
+        RecursoNaoEncontradoException exception = assertThrows(
+                RecursoNaoEncontradoException.class,
                 () -> produtoService.atualizar(1L, dto)
         );
 
@@ -373,40 +374,7 @@ class ProdutoServiceTest {
 
         verify(produtoRepository).findById(1L);
         verify(categoriaRepository).findById(99L);
-        verify(produtoRepository, never()).save(any(Produto.class));
-    }
-
-    @Test
-    void deveRejeitarCompraInicialComEstoqueInicialDiferenteDeZero() {
-        CompraInicialDTO compraInicial = new CompraInicialDTO(
-                LocalDate.of(2026,11,21),
-                10,
-                new BigDecimal("100.00")
-        );
-
-        ProdutoCadastroDTO dto = new ProdutoCadastroDTO(
-                "Malbec",
-                new BigDecimal("100.00"),
-                5,
-                1L,
-                compraInicial
-        );
-
-        ConflitoException exception = assertThrows(
-                ConflitoException.class,
-                () -> produtoService.cadastrar(dto)
-        );
-
-        assertEquals(
-                "Ao registrar uma compra inicial, o estoque inicial deve ser zero.",
-                exception.getMessage()
-        );
-
-        verifyNoInteractions(
-                categoriaRepository,
-                produtoRepository,
-                entradaEstoqueService
-        );
+        verify(produtoRepository, never()).saveAndFlush(any(Produto.class));
     }
 
     @Test
@@ -425,7 +393,6 @@ class ProdutoServiceTest {
         ProdutoCadastroDTO dto = new ProdutoCadastroDTO(
                 "Malbec",
                 new BigDecimal("100.00"),
-                0,
                 1L,
                 compraInicial
         );
@@ -450,7 +417,7 @@ class ProdutoServiceTest {
         verify(produtoRepository).save(any(Produto.class));
 
         verify(entradaEstoqueService).registrar(
-                2L,
+                resultado,
                 compraInicial.dataCompra(),
                 compraInicial.quantidade(),
                 compraInicial.custoUnitario()
@@ -464,12 +431,11 @@ class ProdutoServiceTest {
                 "Perfumes masculinos"
         );
 
-        Produto produto = new Produto(
+        Produto produto = comEstoque(new Produto(
                 "Malbec",
                 new BigDecimal("150.00"),
-                10,
                 categoria
-        );
+        ), 10);
 
         when(produtoRepository.findById(1L))
                 .thenReturn(Optional.of(produto));
@@ -483,10 +449,82 @@ class ProdutoServiceTest {
         );
 
         assertEquals(
-                "Não é possível excluir um produto com compras registradas.",
+                "Não é possível excluir um produto com compras registradas. Inative-o.",
                 exception.getMessage()
         );
 
         verify(produtoRepository, never()).delete(any(Produto.class));
+    }
+
+    @Test
+    void deveRejeitarAtualizacaoComVersaoDesatualizada() {
+        Produto produto = new Produto(
+                "Malbec",
+                new BigDecimal("150.00"),
+                new Categoria("Masculino", null)
+        );
+        ReflectionTestUtils.setField(produto, "versao", 3L);
+
+        ProdutoAtualizacaoDTO dto = new ProdutoAtualizacaoDTO(
+                "Lily",
+                new BigDecimal("180.00"),
+                2L,
+                2L
+        );
+
+        when(produtoRepository.findById(1L))
+                .thenReturn(Optional.of(produto));
+
+        assertThrows(
+                ConflitoException.class,
+                () -> produtoService.atualizar(1L, dto)
+        );
+
+        assertEquals("Malbec", produto.getNome());
+        verifyNoInteractions(categoriaRepository);
+        verify(produtoRepository, never()).saveAndFlush(any(Produto.class));
+    }
+
+    @Test
+    void deveInativarEReativarProduto() {
+        Produto produto = new Produto(
+                "Malbec",
+                new BigDecimal("150.00"),
+                new Categoria("Masculino", null)
+        );
+
+        when(produtoRepository.findById(1L))
+                .thenReturn(Optional.of(produto));
+        when(produtoRepository.saveAndFlush(produto))
+                .thenReturn(produto);
+
+        assertFalse(produtoService.inativar(1L).isAtivo());
+        assertTrue(produtoService.reativar(1L).isAtivo());
+
+        verify(produtoRepository, times(2)).saveAndFlush(produto);
+    }
+
+    @Test
+    void deveNormalizarFiltroDeNomeAoListar() {
+        when(produtoRepository.buscar("%malbec%", 1L, true))
+                .thenReturn(List.of());
+
+        produtoService.listar("  MalBec ", 1L, true);
+
+        verify(produtoRepository).buscar("%malbec%", 1L, true);
+    }
+
+    @Test
+    void deveIgnorarFiltroDeNomeEmBranco() {
+        produtoService.listar("   ", null, null);
+
+        verify(produtoRepository).buscar(null, null, null);
+    }
+
+    @Test
+    void naoDeveConsultarComprasParaListaVazia() {
+        assertTrue(produtoService.idsComCompras(List.of()).isEmpty());
+
+        verifyNoInteractions(entradaEstoqueRepository);
     }
 }

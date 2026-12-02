@@ -45,7 +45,6 @@ class EntradaEstoqueRepositoryTest {
         Produto produto = new Produto(
                 "Malbec",
                 new BigDecimal("150.00"),
-                0,
                 categoriaSalva
         );
 
@@ -89,7 +88,6 @@ class EntradaEstoqueRepositoryTest {
         Produto produto = new Produto(
                 "Malbec",
                 new BigDecimal("150.00"),
-                0,
                 categoriaSalva
         );
 

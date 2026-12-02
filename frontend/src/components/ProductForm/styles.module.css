@@ -48,3 +48,13 @@
 .initialPurchase legend {
   padding-inline: 0.5rem;
 }
+
+.hint {
+  font-size: 0.875rem;
+}
+
+@media (max-width: 30rem) {
+  .initialPurchase {
+    padding: 1rem;
+  }
+}

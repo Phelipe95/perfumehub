@@ -1,0 +1,17 @@
+.notFound {
+  display: grid;
+  justify-items: center;
+  gap: 1rem;
+  padding: 4rem 1rem;
+  text-align: center;
+}
+
+.notFound h1 {
+  font-family: var(--font-heading);
+  font-weight: 400;
+}
+
+.notFound a {
+  color: var(--color-green);
+  font-weight: 600;
+}

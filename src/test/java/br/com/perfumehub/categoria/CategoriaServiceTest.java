@@ -8,7 +8,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import java.util.NoSuchElementException;
+import br.com.perfumehub.exception.RecursoNaoEncontradoException;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -64,8 +64,8 @@ class CategoriaServiceTest {
         when(categoriaRepository.findById(99L))
                 .thenReturn(Optional.empty());
 
-        NoSuchElementException exception = assertThrows(
-                NoSuchElementException.class,
+        RecursoNaoEncontradoException exception = assertThrows(
+                RecursoNaoEncontradoException.class,
                 () -> categoriaService.atualizar(99L, cadastroDTO)
         );
 
@@ -90,7 +90,7 @@ class CategoriaServiceTest {
         when(categoriaRepository.findById(1L))
                 .thenReturn(Optional.of(categoria));
 
-        when(categoriaRepository.existsByNomeAndIdNot(dto.nome(), 1L))
+        when(categoriaRepository.existsByNomeIgnoreCaseAndIdNot(dto.nome(), 1L))
                 .thenReturn(true);
 
         ConflitoException exception = assertThrows(ConflitoException.class,
@@ -156,7 +156,7 @@ class CategoriaServiceTest {
         when(categoriaRepository.findById(99L))
                 .thenReturn(Optional.empty());
 
-        NoSuchElementException exception = assertThrows(NoSuchElementException.class,
+        RecursoNaoEncontradoException exception = assertThrows(RecursoNaoEncontradoException.class,
                 () -> categoriaService.excluirPorId(99L));
 
         assertEquals("Categoria não encontrada.", exception.getMessage());
@@ -173,7 +173,7 @@ class CategoriaServiceTest {
                 "Perfumes femininos"
         );
 
-        when(categoriaRepository.existsByNome(dto.nome()))
+        when(categoriaRepository.existsByNomeIgnoreCase(dto.nome()))
                 .thenReturn(true);
 
         ConflitoException exception = assertThrows(ConflitoException.class,

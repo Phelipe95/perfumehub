@@ -11,7 +11,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.hibernate.exception.ConstraintViolationException;
 
-import java.util.NoSuchElementException;
+import br.com.perfumehub.exception.RecursoNaoEncontradoException;
 import java.sql.SQLException;
 
 import static org.hamcrest.Matchers.hasItem;
@@ -77,7 +77,7 @@ class CategoriaControllerTest {
             """;
 
         when(categoriaService.atualizar(eq(99L), any(CategoriaCadastroDTO.class)))
-                .thenThrow(new NoSuchElementException("Categoria não encontrada."));
+                .thenThrow(new RecursoNaoEncontradoException("Categoria não encontrada."));
 
         mockMvc.perform(put("/categorias/{id}", 99L)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -159,7 +159,7 @@ class CategoriaControllerTest {
 
     @Test
     void deveRetornar404AoExcluirCategoriaInexistente() throws Exception {
-        doThrow(new NoSuchElementException("Categoria não encontrada."))
+        doThrow(new RecursoNaoEncontradoException("Categoria não encontrada."))
                 .when(categoriaService)
                 .excluirPorId(99L);
 
@@ -234,7 +234,7 @@ class CategoriaControllerTest {
         ConstraintViolationException causa = new ConstraintViolationException(
                 "Restrição de unicidade violada.",
                 new SQLException("Nome duplicado.", "23505"),
-                "categoria_nome_key"
+                "uk_categoria_nome"
         );
 
         DataIntegrityViolationException exception =

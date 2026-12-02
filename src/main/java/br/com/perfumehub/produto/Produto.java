@@ -1,15 +1,21 @@
 package br.com.perfumehub.produto;
 
-import jakarta.persistence.*;
-import java.math.BigDecimal;
-import java.math.RoundingMode;
-
 import br.com.perfumehub.categoria.Categoria;
 import br.com.perfumehub.exception.ConflitoException;
+import jakarta.persistence.*;
+
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.util.Objects;
 
 @Entity
 @Table(name = "produto")
 public class Produto {
+
+    static final String MENSAGEM_VERSAO_DESATUALIZADA =
+            "O produto foi alterado por outra operação. Atualize os dados e tente novamente.";
+
+    private static final BigDecimal PRECO_MAXIMO = new BigDecimal("99999999.99");
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -21,15 +27,22 @@ public class Produto {
     @Column(name = "preco", nullable = false, precision = 10, scale = 2)
     private BigDecimal preco;
 
+    /**
+     * Saldo em estoque. Só é alterado por entradas (compras), para que o
+     * custo médio sempre seja conhecido.
+     */
     @Column(name = "quantidade_estoque", nullable = false)
     private int quantidadeEstoque;
 
-    @ManyToOne(fetch = FetchType.LAZY)
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "categoria_id", nullable = false)
     private Categoria categoria;
 
     @Column(name = "custo_medio", precision = 14, scale = 6)
     private BigDecimal custoMedio;
+
+    @Column(name = "ativo", nullable = false)
+    private boolean ativo = true;
 
     @Version
     @Column(name = "versao", nullable = false)
@@ -40,23 +53,17 @@ public class Produto {
     public Produto(
             String nome,
             BigDecimal preco,
-            int quantidadeEstoque,
             Categoria categoria
     ) {
-        validarNome(nome);
+        String nomeNormalizado = normalizarNome(nome);
 
+        validarNome(nomeNormalizado);
         validarPreco(preco);
+        validarCategoria(categoria);
 
-        if (quantidadeEstoque < 0) {
-            throw new IllegalArgumentException("A quantidade não pode ser negativa.");
-        }
-        if (categoria == null) {
-            throw new IllegalArgumentException("A categoria é obrigatória.");
-        }
-
-        this.nome = nome;
+        this.nome = nomeNormalizado;
         this.preco = preco;
-        this.quantidadeEstoque = quantidadeEstoque;
+        this.quantidadeEstoque = 0;
         this.categoria = categoria;
     }
 
@@ -64,7 +71,7 @@ public class Produto {
         return id;
     }
 
-    public String getNome(){
+    public String getNome() {
         return nome;
     }
 
@@ -72,7 +79,7 @@ public class Produto {
         return preco;
     }
 
-    public int getQuantidadeEstoque(){
+    public int getQuantidadeEstoque() {
         return quantidadeEstoque;
     }
 
@@ -82,6 +89,14 @@ public class Produto {
 
     public BigDecimal getCustoMedio() {
         return custoMedio;
+    }
+
+    public boolean isAtivo() {
+        return ativo;
+    }
+
+    public Long getVersao() {
+        return versao;
     }
 
     public void alterarPreco(BigDecimal novoPreco) {
@@ -95,17 +110,33 @@ public class Produto {
             BigDecimal preco,
             Categoria categoria
     ) {
+        String nomeNormalizado = normalizarNome(nome);
 
-        validarNome(nome);
+        validarNome(nomeNormalizado);
         validarPreco(preco);
+        validarCategoria(categoria);
 
-        if (categoria == null) {
-            throw new IllegalArgumentException("A categoria é obrigatória.");
-        }
-
-        this.nome = nome;
+        this.nome = nomeNormalizado;
         this.preco = preco;
         this.categoria = categoria;
+    }
+
+    /**
+     * Garante que a alteração foi feita sobre a versão que o cliente leu,
+     * evitando que um formulário desatualizado sobrescreva outra edição.
+     */
+    public void verificarVersao(Long versaoEsperada) {
+        if (!Objects.equals(versao, versaoEsperada)) {
+            throw new ConflitoException(MENSAGEM_VERSAO_DESATUALIZADA);
+        }
+    }
+
+    public void inativar() {
+        this.ativo = false;
+    }
+
+    public void reativar() {
+        this.ativo = true;
     }
 
     public void registrarEntrada(
@@ -113,11 +144,18 @@ public class Produto {
             BigDecimal custoUnitario
     ) {
         if (quantidade <= 0) {
-            throw new IllegalArgumentException("A quantidade deve ser maior que zero");
+            throw new IllegalArgumentException("A quantidade deve ser maior que zero.");
         }
         if (custoUnitario == null || custoUnitario.compareTo(BigDecimal.ZERO) < 0) {
-            throw new IllegalArgumentException("Custo unitário inválido");
+            throw new IllegalArgumentException("Custo unitário inválido.");
         }
+        if (!ativo) {
+            throw new ConflitoException(
+                    "O produto \"" + nome + "\" está inativo. Reative-o antes de registrar compras."
+            );
+        }
+        // Proteção para registros antigos, criados quando a API ainda aceitava
+        // estoque inicial sem custo.
         if (quantidadeEstoque > 0 && custoMedio == null) {
             throw new ConflitoException(
                     "O estoque atual possui custo desconhecido."
@@ -153,8 +191,12 @@ public class Produto {
         this.custoMedio = novoCustoMedio;
     }
 
+    private static String normalizarNome(String nome) {
+        return nome == null ? null : nome.strip();
+    }
+
     private static void validarNome(String nome) {
-        if (nome == null || nome.isBlank()) {
+        if (nome == null || nome.isEmpty()) {
             throw new IllegalArgumentException("O nome é obrigatório.");
         }
 
@@ -170,13 +212,16 @@ public class Produto {
             throw new IllegalArgumentException("Preço inválido.");
         }
 
-        if (
-                preco.compareTo(new BigDecimal("99999999.99")) > 0 ||
-                        preco.scale() > 2
-        ) {
+        if (preco.compareTo(PRECO_MAXIMO) > 0 || preco.scale() > 2) {
             throw new IllegalArgumentException(
                     "O preço do produto deve ter até 8 dígitos inteiros e 2 casas decimais."
             );
+        }
+    }
+
+    private static void validarCategoria(Categoria categoria) {
+        if (categoria == null) {
+            throw new IllegalArgumentException("A categoria é obrigatória.");
         }
     }
 }

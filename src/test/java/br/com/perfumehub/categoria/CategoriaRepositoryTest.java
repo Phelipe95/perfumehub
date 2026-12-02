@@ -1,5 +1,7 @@
 package br.com.perfumehub.categoria;
 
+import static br.com.perfumehub.produto.ProdutoFixtures.comEstoque;
+
 import br.com.perfumehub.produto.Produto;
 import br.com.perfumehub.produto.ProdutoRepository;
 import jakarta.persistence.EntityManager;
@@ -80,13 +82,13 @@ class CategoriaRepositoryTest {
         );
 
         assertFalse(
-                categoriaRepository.existsByNomeAndIdNot(
+                categoriaRepository.existsByNomeIgnoreCaseAndIdNot(
                         "Masculino", masculino.getId()
                 )
         );
 
         assertTrue(
-                categoriaRepository.existsByNomeAndIdNot(
+                categoriaRepository.existsByNomeIgnoreCaseAndIdNot(
                         "Feminino", masculino.getId()
                 )
         );
@@ -102,12 +104,11 @@ class CategoriaRepositoryTest {
         );
 
         produtoRepository.saveAndFlush(
-                new Produto(
+                comEstoque(new Produto(
                         "Malbec",
                         new BigDecimal("180.00"),
-                        10,
                         categoria
-                )
+                ), 10)
         );
 
         assertTrue(
@@ -159,7 +160,7 @@ class CategoriaRepositoryTest {
                 )
         );
 
-        assertTrue(categoriaRepository.existsByNome("Feminino"));
-        assertFalse(categoriaRepository.existsByNome("Categoria inexistente"));
+        assertTrue(categoriaRepository.existsByNomeIgnoreCase("Feminino"));
+        assertFalse(categoriaRepository.existsByNomeIgnoreCase("Categoria inexistente"));
     }
 }
