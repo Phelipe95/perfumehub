@@ -3,8 +3,8 @@ package br.com.perfumehub.produto;
 import static br.com.perfumehub.produto.ProdutoFixtures.comEstoque;
 
 import br.com.perfumehub.exception.ConflitoException;
-import org.junit.jupiter.api.Test;
 import br.com.perfumehub.categoria.Categoria;
+import org.junit.jupiter.api.Test;
 import java.math.BigDecimal;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -642,5 +642,130 @@ class ProdutoTest {
         );
 
         assertEquals(nome, produto.getNome());
+    }
+
+    @Test
+    void deveRegistrarSaidaPreservandoPrecoECustoMedio() {
+        Categoria categoria = new Categoria("Masculino", "Perfumes masculinos");
+        Produto produto = new Produto(
+                "Malbec",
+                new BigDecimal("150.00"),
+                categoria
+        );
+        produto.registrarEntrada(10, new BigDecimal("100.00"));
+
+        produto.registrarSaida(3);
+
+        assertEquals(7, produto.getQuantidadeEstoque());
+        assertEquals(new BigDecimal("150.00"), produto.getPreco());
+        assertEquals(new BigDecimal("100.000000"), produto.getCustoMedio());
+    }
+
+    @Test
+    void devePermitirSaidaDeTodoOEstoque() {
+        Categoria categoria = new Categoria("Masculino", "Perfumes masculinos");
+        Produto produto = new Produto(
+                "Malbec",
+                new BigDecimal("150.00"),
+                categoria
+        );
+        produto.registrarEntrada(10, new BigDecimal("100.00"));
+
+        produto.registrarSaida(10);
+
+        assertEquals(0, produto.getQuantidadeEstoque());
+        assertEquals(new BigDecimal("100.000000"), produto.getCustoMedio());
+    }
+
+    @Test
+    void deveRejeitarSaidaComQuantidadeZeroOuNegativa() {
+        Categoria categoria = new Categoria("Masculino", "Perfumes masculinos");
+        Produto produto = new Produto(
+                "Malbec",
+                new BigDecimal("150.00"),
+                categoria
+        );
+        produto.registrarEntrada(10, new BigDecimal("100.00"));
+
+        for (int quantidade : new int[]{0, -1}) {
+            IllegalArgumentException exception = assertThrows(
+                    IllegalArgumentException.class,
+                    () -> produto.registrarSaida(quantidade)
+            );
+
+            assertEquals(
+                    "A quantidade deve ser maior que zero.",
+                    exception.getMessage()
+            );
+            assertEquals(10, produto.getQuantidadeEstoque());
+        }
+    }
+
+    @Test
+    void deveRejeitarSaidaAcimaDoEstoqueDisponivel() {
+        Categoria categoria = new Categoria("Masculino", "Perfumes masculinos");
+        Produto produto = new Produto(
+                "Malbec",
+                new BigDecimal("150.00"),
+                categoria
+        );
+        produto.registrarEntrada(10, new BigDecimal("100.00"));
+
+        ConflitoException exception = assertThrows(
+                ConflitoException.class,
+                () -> produto.registrarSaida(11)
+        );
+
+        assertEquals(
+                "Estoque insuficiente para registrar a venda.",
+                exception.getMessage()
+        );
+        assertEquals(10, produto.getQuantidadeEstoque());
+        assertEquals(new BigDecimal("100.000000"), produto.getCustoMedio());
+    }
+
+    @Test
+    void deveRejeitarSaidaDeProdutoSemEstoque() {
+        Categoria categoria = new Categoria("Masculino", "Perfumes masculinos");
+        Produto produto = new Produto(
+                "Malbec",
+                new BigDecimal("150.00"),
+                categoria
+        );
+
+        ConflitoException exception = assertThrows(
+                ConflitoException.class,
+                () -> produto.registrarSaida(1)
+        );
+
+        assertEquals(
+                "Estoque insuficiente para registrar a venda.",
+                exception.getMessage()
+        );
+        assertEquals(0, produto.getQuantidadeEstoque());
+    }
+
+    @Test
+    void deveRejeitarSaidaDeProdutoInativo() {
+        Categoria categoria = new Categoria("Masculino", "Perfumes masculinos");
+        Produto produto = new Produto(
+                "Malbec",
+                new BigDecimal("150.00"),
+                categoria
+        );
+        produto.registrarEntrada(10, new BigDecimal("100.00"));
+        produto.inativar();
+
+        ConflitoException exception = assertThrows(
+                ConflitoException.class,
+                () -> produto.registrarSaida(3)
+        );
+
+        assertEquals(
+                "O produto está inativo. Reative-o antes de registrar vendas.",
+                exception.getMessage()
+        );
+        assertEquals(10, produto.getQuantidadeEstoque());
+        assertEquals(new BigDecimal("100.000000"), produto.getCustoMedio());
     }
 }

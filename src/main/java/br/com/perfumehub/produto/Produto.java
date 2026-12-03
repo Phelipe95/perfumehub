@@ -28,8 +28,7 @@ public class Produto {
     private BigDecimal preco;
 
     /**
-     * Saldo em estoque. Só é alterado por entradas (compras), para que o
-     * custo médio sempre seja conhecido.
+     * Saldo em estoque, alterado por compras e vendas.
      */
     @Column(name = "quantidade_estoque", nullable = false)
     private int quantidadeEstoque;
@@ -189,6 +188,28 @@ public class Produto {
 
         this.quantidadeEstoque = novoSaldo;
         this.custoMedio = novoCustoMedio;
+    }
+
+    public void registrarSaida(int quantidade) {
+        if (quantidade <= 0) {
+            throw new IllegalArgumentException(
+                    "A quantidade deve ser maior que zero."
+            );
+        }
+
+        if (!ativo) {
+            throw new ConflitoException(
+                    "O produto está inativo. Reative-o antes de registrar vendas."
+            );
+        }
+
+        if (quantidade > quantidadeEstoque) {
+            throw new ConflitoException(
+                    "Estoque insuficiente para registrar a venda."
+            );
+        }
+
+        this.quantidadeEstoque -= quantidade;
     }
 
     private static String normalizarNome(String nome) {
